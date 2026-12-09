@@ -1,0 +1,20 @@
+# The pages.dev address is a second copy of the site: keep it out of search
+# results so only www.csutil.com is indexed.
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex
+
+# Repository files that the static deploy also serves are not pages.
+/README.md
+  X-Robots-Tag: noindex
+
+/AGENTS.md
+  X-Robots-Tag: noindex
+
+/package.json
+  X-Robots-Tag: noindex
+
+/scripts/*
+  X-Robots-Tag: noindex
+
+/tests/*
+  X-Robots-Tag: noindex

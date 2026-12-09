@@ -2,10 +2,10 @@
 
 ---
 
-## 1  Purpose & Objectives
+## 1  Purpose & Objectives
 
-* **Primary**: Showcase open‑source projects from GitHub and list all blog posts stored in `/posts`.
-* **Secondary**: Publish a comprehensive `repo‑manifest.json` artefact (all files, metadata) for reuse in other projects.
+* **Primary**: Showcase the open‑source projects from GitHub, readable for visitors and for crawlers that run no script.
+* **Secondary**: Point to the blog, which lives on https://gps.csutil.com/blog/.
 
 ---
 
@@ -21,21 +21,22 @@
 
 ---
 
-## 3  High‑Level Architecture
+## 3  High‑Level Architecture
 
 ```
-GitHub repo              GitHub Action (Node 20)              GitHub Pages (static)
-┌──────────────┐   push   ┌────────────────────┐   commit    ┌────────────────────┐
-│  main branch │ ───────► │ build‑manifest.js  │ ──────────► │ /index.html        │
-│  /posts/*    │          │ outputs repo‑manifest.json       │ /assets/*          │
-└──────────────┘          └────────────────────┘             │ repo‑manifest.json │
-                                                             │ .css /.js          │
-                                                             └────────────────────┘
+GitHub repo                GitHub Action (Node 22)                Cloudflare Pages (static)
+┌──────────────┐  daily,   ┌────────────────────────┐  commit    ┌─────────────────────┐
+│  main branch │  push,    │ node --test            │  on change │ /index.html         │
+│              │ ────────► │ scripts/render-static  │ ─────────► │ /llms.txt, /404.html│
+└──────────────┘  manual   │ writes the list into   │            │ /robots.txt, ...    │
+                           │ index.html + llms.txt  │            └─────────────────────┘
+                           └────────────────────────┘
 ```
 
-* **Action trigger**: every push to `main` (see §7).
-* **Runtime**: Node 20 via `actions/setup‑node@v4`.
-* **Hosting**: Same `main` branch via GitHub Pages.
+* **Static list**: `scripts/render-static.mjs` fetches the public repository list and writes one card per project between the `<!-- projects:start -->` and `<!-- projects:end -->` markers of `index.html`, the footer year between the `year` markers, and `llms.txt`. It refuses an empty list, so a failed fetch never empties the page.
+* **Action**: `.github/workflows/render-static.yml` runs daily, on every push to `main` and by hand; it commits only when the files changed. Its commit message carries no skip marker, because Cloudflare Pages skips such commits and the refreshed list must deploy.
+* **Hosting**: Cloudflare Pages serves the repository root as it is (no build step).
+* **Tests**: `npm test` (`node --test`, no dependencies) covers the render script and the crawler files.
 
 ---
 
@@ -59,61 +60,34 @@ GitHub repo              GitHub Action (Node 20)              GitHub Pages (stat
 
 | Topic       | Implementation                                                                                                                       |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Data source | `https://api.github.com/users/cs-util-com/repos?per_page=100&sort=updated` (unauthenticated).                                        |
+| Data source | `https://api.github.com/users/cs-util-com/repos?per_page=100&sort=updated` (unauthenticated). The page ships the static list from §3; the live list replaces it on load, and when the live fetch fails the static cards stay and keep their click and tilt. |
 | Grid        | CSS Grid with `grid-template-columns: repeat(auto‑fit,minmax(280px,1fr))`. Consistent card height by flex column layout.             |
-| Card entry  | `opacity:0; translateY(50px); rotateX(15°)` ➜ `opacity:1; translateY(0); rotateX(0)` as card enters viewport (IntersectionObserver). |
+| Card entry  | `opacity:0; translateY(50px); rotateX(15°)` ➜ `opacity:1; translateY(0); rotateX(0)` as card enters viewport (IntersectionObserver). The start state applies only under the `.js` class that `index.html` sets, so without script the cards stay visible. |
 | Hover       | `transform:scale(1.03) rotateX(var(--rx)) rotateY(var(--ry)); box‑shadow` deepens. Mouse position maps to `--rx/ry` (tilt reaches roughly ±14°). |
 | Depth       | Title, description, meta have incremental `transform:translateZ()` to create parallax while tilting.                                 |
 | Fields      | Name, description (if any), `created_at`, `updated_at` (format `YYYY MM DD`), GitHub link (opens new tab), optional homepage link labelled **“Open Project”.** |
 | Card click  | Entire card is keyboard and pointer clickable; opens homepage when available, otherwise the GitHub repository, in a new tab (`noopener`,`noreferrer`). |
-| Error       | Show message *“Projects could not be loaded. View them on GitHub.”* + link.                                                          |
+| Error       | Only when the live fetch fails and the page has no static cards: *“Projects could not be loaded. View them on GitHub.”* + link. |
 
-### 4.4  Blog Posts Section
+### 4.4  Blog Section
 
-| Topic       | Implementation                                                                               |
-| ----------- | -------------------------------------------------------------------------------------------- |
-| Data source | `/repo-manifest.json` → filter files matching `posts/\d{4}-\d{2}-\d{2}-.*\.html$`.           |
-| Sort        | Newest first by parsed date.                                                                 |
-| Card layout | 1 per row, max‑width 480 px center‑aligned. Rounded 8 px glassmorphism styling with transparent background and soft shadow. |
-| Display     | Title (clickable, whole card), date on second italic line.                                   |
-| Hover       | `translateY(-2px)` shadow intensifies.                                                       |
-| Error       | When manifest fetch fails: *“Blog posts unavailable. Browse directly on GitHub.”* + link.<br>When manifest loads but no posts match the pattern: *“No blog posts found. Check back later…”* + link to `/posts`. |
+* One card linking https://gps.csutil.com/blog/ in plain HTML, styled as before (1 per row, max‑width 480 px, glassmorphism, hover lift).
+
+### 4.5  Crawler Files
+
+* `robots.txt` allows everything and names `sitemap.xml`, which lists the home page.
+* `llms.txt` lists every project with its link and description (written by the render script).
+* `404.html` is served with status 404 for every unknown address (`noindex`, a link home). Without it Cloudflare Pages would answer every address with the home page.
+* `_redirects` sends the addresses of the earlier site on this domain to their nearest page with 301: `/home`, `/home/*` and `/updates` to `/`, `/projects/cscore` to its GitHub repository, `/sitemap_index.xml` and `/sitemap-index.xml` to `/sitemap.xml`. Every other old address is a 404.
+* `_headers` sets `X-Robots-Tag: noindex` on the `*.pages.dev` copy of the site and on the repository files the deploy also serves (`README.md`, `AGENTS.md`, `package.json`, `scripts/`, `tests/`).
+* `index.html` carries a description, a canonical link to https://www.csutil.com/ and Open Graph tags.
 
 ---
 
-## 5  GitHub Action – `manifest.yml`
+## 5  GitHub Action – `render-static.yml`
 
-> **Note:** GitHub Action automation is not yet wired up. Run the manifest script manually for now (`npm run build-manifest`). A workflow matching this section remains a TODO.
-
-```yaml
-name: Build repo-manifest (planned)
-on:
-  push:
-    branches: [main]
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: '20' }
-      - name: Generate manifest
-        run: node scripts/build-manifest.js
-      - name: Commit & push
-        uses: EndBug/add-and-commit@v9
-        with:
-          add: 'repo-manifest.json'
-          message: 'chore: update repo-manifest [skip ci]'
-          push: true
-```
-
-### 5.1  `build-manifest.js` Behaviour (current)
-
-* Uses Octokit’s REST client (`@octokit/rest`) with unauthenticated calls to fetch repository contents.
-* Recursively walks directories and collects **files** (`type === 'file'`) with `{ path, name, sha, size, download_url, type }`.
-* Generates `repo-manifest.json` in the repository root via `JSON.stringify(data, null, 2)`.
-* Includes optional dummy post generation when `NODE_ENV=local_test`.
+* Steps: checkout, Node 22, `node --test`, `node scripts/render-static.mjs` (with the workflow's `GITHUB_TOKEN` for a higher API rate limit), then a commit of `index.html` and `llms.txt` only when they changed.
+* Permissions: `contents: write`, for that commit.
 
 ---
 
@@ -156,4 +130,4 @@ jobs:
 
 * Add Contact / social section.
 * Light‑mode toggle.
-* Compress & upload manifest to Release when size >5 MB.
+* Render the list in a Cloudflare Pages build step instead of the scheduled commit, so the list is fresh at every deploy and the history carries no refresh commits.
