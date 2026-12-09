@@ -43,4 +43,6 @@ jobs:
           # A plain message: Cloudflare Pages skips commits marked to skip CI,
           # and this commit must deploy.
           git commit -m "chore: refresh the static project list"
+          # A push to main since the checkout would reject this one.
+          git pull --rebase origin "$GITHUB_REF_NAME"
           git push

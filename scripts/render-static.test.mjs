@@ -17,7 +17,12 @@ import {
   replaceBetween,
   llmsTxt,
   renderPage,
+  parseRepos,
+  webUrl,
 } from './render-static.mjs';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+import { fileURLToPath } from 'node:url';
 
 const repo = (over = {}) => ({
   name: 'cscore',
@@ -118,4 +123,42 @@ test('writes llms.txt with every project and its link', () => {
   assert.match(text, /- \[cscore\]\(https:\/\/cs-util-com\.github\.io\/cscore\/\): A library\n/);
   assert.match(text, /- \[GeoTales\]\(https:\/\/github\.com\/cs-util-com\/cscore\)\n/);
   assert.match(text, /\(https:\/\/gps\.csutil\.com\/blog\/\)/);
+});
+
+test('parseRepos refuses an answer that would empty the page', () => {
+  // The job overwrites index.html with whatever it gets: an empty list, an
+  // object or a rate-limit message must stop it, so the last list stays.
+  for (const body of ['[]', '{}', '{"message":"API rate limit exceeded"}', 'null']) {
+    assert.throws(() => parseRepos(body), /no repositories/, body);
+  }
+  assert.throws(() => parseRepos('not json'));
+  const repos = [{ name: 'a', html_url: 'https://github.com/x/a' }];
+  assert.deepEqual(parseRepos(JSON.stringify(repos)), repos);
+});
+
+test('script.js picks the same card link as the static list', () => {
+  // The live list replaces the static one on load: a homepage that is not
+  // http(s) (a bare host, a javascript: URL) must be dropped by both, or the
+  // card links change, or turn unsafe, once script runs.
+  const source = readFileSync(fileURLToPath(new URL('../script.js', import.meta.url)), 'utf8');
+  const context = { document: { addEventListener() {} } };
+  runInNewContext(source, context);
+  assert.equal(typeof context.webUrl, 'function', 'script.js defines webUrl at top level');
+  const inputs = [
+    'https://example.com/',
+    ' http://example.com ',
+    'HTTPS://EXAMPLE.COM',
+    'www.example.com',
+    'javascript:alert(1)',
+    'ftp://example.com',
+    '',
+    null,
+    undefined,
+    42,
+  ];
+  for (const input of inputs) {
+    assert.equal(context.webUrl(input), webUrl(input), String(input));
+  }
+  assert.equal(webUrl('www.example.com'), '');
+  assert.equal(webUrl(' https://example.com '), 'https://example.com');
 });

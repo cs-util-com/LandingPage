@@ -35,7 +35,7 @@ GitHub repo                GitHub Action (Node 22)                Cloudflare Pag
 
 * **Static list**: `scripts/render-static.mjs` fetches the public repository list and writes one card per project between the `<!-- projects:start -->` and `<!-- projects:end -->` markers of `index.html`, the footer year between the `year` markers, and `llms.txt`. It refuses an empty list, so a failed fetch never empties the page.
 * **Action**: `.github/workflows/render-static.yml` runs daily, on every push to `main` and by hand; it commits only when the files changed. Its commit message carries no skip marker, because Cloudflare Pages skips such commits and the refreshed list must deploy.
-* **Hosting**: Cloudflare Pages serves the repository root as it is (no build step).
+* **Hosting**: Cloudflare Pages serves the repository root as it is (no build step). It is the only host: GitHub Pages is off for this repository.
 * **Tests**: `npm test` (`node --test`, no dependencies) covers the render script and the crawler files.
 
 ---
@@ -88,6 +88,8 @@ GitHub repo                GitHub Action (Node 22)                Cloudflare Pag
 
 * Steps: checkout, Node 22, `node --test`, `node scripts/render-static.mjs` (with the workflow's `GITHUB_TOKEN` for a higher API rate limit), then a commit of `index.html` and `llms.txt` only when they changed.
 * Permissions: `contents: write`, for that commit.
+* Before its push the job rebases onto `main`, so a push to `main` during the run does not reject the commit.
+* GitHub turns off scheduled workflows in a public repository after 60 days without activity in it; the push trigger and the manual run still work, and re-enabling the workflow restores the schedule.
 
 ---
 
@@ -95,7 +97,7 @@ GitHub repo                GitHub Action (Node 22)                Cloudflare Pag
 
 * **HTML / ES6 / CSS** – no heavy frameworks.
 * Utility libraries allowed: **IntersectionObserver polyfill**, **simpletilt.js** for tilt math (or handcrafted).
-* Bundler optional (Vite) but deliver a single `dist` folder of static assets.
+* No bundler and no build step: the repository root is the site.
 
 ---
 

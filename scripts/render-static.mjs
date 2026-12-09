@@ -4,7 +4,7 @@
 // browser and replaces these cards with the live ones.
 //
 // Run by .github/workflows/render-static.yml (daily, on push to main and on
-// demand), which commits only when the output changed. Node 20, no
+// demand), which commits only when the output changed. Node 22, no
 // dependencies: `node scripts/render-static.mjs`. GITHUB_TOKEN, when set,
 // only raises the API rate limit; the endpoint lists public repositories.
 
@@ -37,8 +37,12 @@ export function formatDate(iso) {
   return new Date(iso).toISOString().slice(0, 10).replace(/-/g, ' ');
 }
 
-/** An http(s) URL, trimmed, or '' for anything else. @param {unknown} url */
-function webUrl(url) {
+/**
+ * An http(s) URL, trimmed, or '' for anything else. script.js has the same
+ * check, so the live cards link where the static ones do.
+ * @param {unknown} url
+ */
+export function webUrl(url) {
   const text = typeof url === 'string' ? url.trim() : '';
   return /^https?:\/\//i.test(text) ? text : '';
 }
@@ -135,18 +139,29 @@ export function llmsTxt(repos) {
   ].join('\n');
 }
 
+/**
+ * The repositories of a GitHub API answer.
+ * @param {string} body the response text
+ * @returns {Repo[]}
+ * @throws Error when the body is not JSON, or not a non-empty list (an
+ *   error object such as a rate-limit message): writing it would wipe the
+ *   list from the page, so the job stops and the last list stays.
+ */
+export function parseRepos(body) {
+  const repos = JSON.parse(body);
+  if (!Array.isArray(repos) || repos.length === 0) {
+    throw new Error('GitHub returned no repositories; the page is left as it is');
+  }
+  return repos;
+}
+
 async function main() {
   const root = join(dirname(fileURLToPath(import.meta.url)), '..');
   const headers = { Accept: 'application/vnd.github+json', 'User-Agent': 'csutil-landing-render' };
   if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
   const response = await fetch(REPOS_URL, { headers });
   if (!response.ok) throw new Error(`GitHub answered ${response.status} for ${REPOS_URL}`);
-  /** @type {Repo[]} */
-  const repos = await response.json();
-  if (!Array.isArray(repos) || repos.length === 0) {
-    // An empty answer would wipe the list from the page; keep the last one.
-    throw new Error('GitHub returned no repositories; the page is left as it is');
-  }
+  const repos = parseRepos(await response.text());
   const indexPath = join(root, 'index.html');
   const page = readFileSync(indexPath, 'utf8');
   writeFileSync(indexPath, renderPage(page, repos, new Date().getUTCFullYear()));

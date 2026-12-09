@@ -1,4 +1,12 @@
 // Main script file
+
+// An http(s) URL, trimmed, or '' for anything else: the same check as
+// scripts/render-static.mjs, so the live cards link where the static ones do.
+function webUrl(url) {
+    const text = typeof url === 'string' ? url.trim() : '';
+    return /^https?:\/\//i.test(text) ? text : '';
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     console.log('Landing page script loaded.');
 
@@ -111,8 +119,9 @@ document.addEventListener('DOMContentLoaded', () => {
             const card = document.createElement('div');
             card.classList.add('project-card', 'glass3d');
 
-            const homepageUrl = typeof repo.homepage === 'string' ? repo.homepage.trim() : '';
-            const projectUrl = homepageUrl || repo.html_url;
+            const homepageUrl = webUrl(repo.homepage);
+            const githubUrl = webUrl(repo.html_url);
+            const projectUrl = homepageUrl || githubUrl;
 
             const title = document.createElement('h3');
             title.textContent = repo.name;
@@ -126,16 +135,17 @@ document.addEventListener('DOMContentLoaded', () => {
             const updatedAt = new Date(repo.updated_at).toLocaleDateString('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' }).replace(/-/g, ' ');
             meta.innerHTML = `Created: ${createdAt}<br>Updated: ${updatedAt}`;
 
-            const link = document.createElement('a');
-            link.href = repo.html_url;
-            link.target = '_blank';
-            link.rel = 'noopener noreferrer';
-            link.textContent = 'View on GitHub';
-
             card.appendChild(title);
             card.appendChild(description);
             card.appendChild(meta);
-            card.appendChild(link);
+            if (githubUrl) {
+                const link = document.createElement('a');
+                link.href = githubUrl;
+                link.target = '_blank';
+                link.rel = 'noopener noreferrer';
+                link.textContent = 'View on GitHub';
+                card.appendChild(link);
+            }
             // Add website link if provided in the repo details
             if (homepageUrl) {
                 const siteLink = document.createElement('a');

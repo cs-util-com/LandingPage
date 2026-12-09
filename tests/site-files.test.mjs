@@ -12,7 +12,8 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const read = (rel) => readFileSync(join(root, rel), 'utf8');
+// Line endings normalised: a Windows checkout turns them into CRLF.
+const read = (rel) => readFileSync(join(root, rel), 'utf8').split('\r\n').join('\n');
 
 test('a top-level 404.html exists, so unknown addresses get a real 404', () => {
   // Pages treats a project without one as a single-page app.
@@ -76,6 +77,9 @@ test('_redirects sends the old site addresses to their nearest page, permanently
   assert.equal(target['/home/*']?.to, '/');
   assert.equal(target['/updates']?.to, '/');
   assert.equal(target['/projects/cscore']?.to, 'https://github.com/cs-util-com/cscore');
+  // The same addresses with a trailing slash (or below) were links too.
+  assert.equal(target['/updates/*']?.to, '/');
+  assert.equal(target['/projects/cscore/*']?.to, 'https://github.com/cs-util-com/cscore');
   assert.equal(target['/sitemap_index.xml']?.to, '/sitemap.xml');
   assert.equal(target['/sitemap-index.xml']?.to, '/sitemap.xml');
   // The old privacy address has no page here to send it to: it stays a 404.
@@ -86,7 +90,16 @@ test('_redirects sends the old site addresses to their nearest page, permanently
 test('_headers keeps the preview host and the repository files out of search', () => {
   const headers = read('_headers');
   assert.match(headers, /^https:\/\/:project\.pages\.dev\/\*\n\s+X-Robots-Tag: noindex$/m);
-  for (const path of ['/README.md', '/AGENTS.md', '/package.json', '/scripts/*', '/tests/*']) {
+  for (const path of [
+    '/README.md',
+    '/AGENTS.md',
+    '/package.json',
+    '/scripts/*',
+    '/tests/*',
+    '/.github/*',
+    '/LICENSE',
+    '/gitignore.txt',
+  ]) {
     assert.ok(headers.includes(`${path}\n  X-Robots-Tag: noindex`), path);
   }
 });

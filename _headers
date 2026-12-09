@@ -18,3 +18,12 @@ https://:project.pages.dev/*
 
 /tests/*
   X-Robots-Tag: noindex
+
+/.github/*
+  X-Robots-Tag: noindex
+
+/LICENSE
+  X-Robots-Tag: noindex
+
+/gitignore.txt
+  X-Robots-Tag: noindex
