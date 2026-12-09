@@ -1,0 +1,42 @@
+# csutil.com
+
+> The open-source projects of cs-util-com on GitHub: libraries, web apps and demos, most of them running in the browser.
+
+## Projects
+
+- [cscore](https://cs-util-com.github.io/cscore/): cscore is a minimal-footprint library providing commonly used helpers & patterns for your C# projects. It can be used in both pure C# and Unity projects.
+- [location-based-webxr](https://gps.csutil.com/): Three.js + GPS + WebXR sensor fusion that keeps 3D content pinned to real-world coordinates as the user walks
+- [PictureFrameGalleryWallLayoutGenerator](https://cs-util-com.github.io/PictureFrameGalleryWallLayoutGenerator/)
+- [BabyPlayroom](https://cs-util-com.github.io/BabyPlayroom/): One-page web app packed with drifting emoji critters, soothing sounds, and parent-safe controls
+- [threejs-absolute-compass](https://cs-util-com.github.io/threejs-absolute-compass/): Displays a compass in 3d space using AbsoluteOrientationSensor
+- [SplatLabJs](https://cs-util-com.github.io/SplatLabJs/): A three.js based Gaussian Splat viewer and editor for blending, combining, and measuring multiple splats.
+- [BabyStepsJs](https://cs-util-com.github.io/BabyStepsJs/): Playful web based tech-tree for baby milestones with offline-first, in-browser progress tracking
+- [FileSystemAccessOnAndroid](https://cs-util-com.github.io/FileSystemAccessOnAndroid/): A minimal, local-first web application demonstrating the File System Access API on Android (Chrome 132+). This project enables reading, writing, and directory management directly from the browser on Android devices.
+- [ScreenshotHistoryJs](https://cs-util-com.github.io/ScreenshotHistoryJs/): Browser-based, offline-capable web application designed to capture, process, and summarize desktop screenshots
+- [InstantScribe](https://cs-util-com.github.io/InstantScribe/): Web based audio recorder that also transcribes the recorded conversations
+- [MathMarauders](https://github.com/cs-util-com/MathMarauders): Only sharp calculations will carry your soldiers back to safety
+- [FoodCalorieEstimator](https://cs-util-com.github.io/FoodCalorieEstimator/)
+- [MoodCanvas](https://cs-util-com.github.io/MoodCanvas/): Client-only interior design assistant: upload a room photo, chat through options, get style renders powered by Gemini (BYO key)
+- [ARTapeMeasure.js](https://cs-util-com.github.io/ARTapeMeasure.js/): A web-based AR tape measure using WebXR to detect flat surfaces and display precise distance readings in real time
+- [GitOnlyAiAgents](https://cs-util.github.io/TemplateJs/): Git-only AI pull-request reviewer that runs in CI and writes a separate review branch with a REVIEW.md and small, cherry-pickable fix commits
+- [LandingPage](http://www.csutil.com): Minimal HTML/CSS landing page auto fetching my GitHub projects & blog posts
+- [WebFaceRecognizer](https://github.com/cs-util-com/WebFaceRecognizer): Minimal jS lab for face detection, alignment, ArcFace embedding, and clustering in the browser. Pluggable detectors, threshold calibration, and IndexedDB persistence.
+- [OfflineFirstAIs](https://github.com/cs-util-com/OfflineFirstAIs)
+- [gemini-vlm-demo](https://cs-util-com.github.io/gemini-vlm-demo/): Client-only vanilla JS demo using Gemini 2.5 Pro to analyse images and return structured, use-case-tailored JSON
+- [Snap2Map](https://cs-util-com.github.io/Snap2Map/): Snap a photo of a trailboard, place a few anchors, and see your live position on it. Works offline with a quick switch to OpenStreetMap when online
+- [OpenSFCave3d](https://cs-util-com.github.io/OpenSFCave3d/): OpenSFCave3d is a 3D HTML-based remake of the classic SF Cave game
+- [AIsistBubbleJs](https://cs-util-com.github.io/AIsistBubbleJs/): Lightweight JavaScript support bubble that forwards user queries and bug reports to ChatGPT with contextual console logs
+- [benches-nearby](https://cs-util-com.github.io/benches-nearby/): Use OpenStreetMap data and browser geolocation to pinpoint benches around you
+- [WhisperSTTAndroidKeyboard](https://github.com/cs-util-com/WhisperSTTAndroidKeyboard): The best Android keyboard for offline speech recognition, using OpenAI's whisper model through whisper.cpp for fast and accurate output.
+- [VisionValidator](https://cs-util-com.github.io/VisionValidator/): Compares how different AI vision models perform object detection tasks by returning bounding box data
+- [TimeSliceJs](https://cs-util-com.github.io/TimeSliceJs/): Simple, fast, and offline-friendly frame extraction powered by ffmpeg.wasm
+- [ThreeJsFlyCam](https://cs-util-com.github.io/ThreeJsFlyCam/): UX prototype on how to move and measure in a Three.js scene
+- [OpenCvJsDemo](https://cs-util-com.github.io/OpenCvJsDemo/): Interactive demo of using OpenCV in the browser
+- [DuetDocsJs](https://cs-util-com.github.io/DuetDocsJs/): A single‑file SPA mirroring Markdown and WYSIWYG views in real time
+- [GeoTales](https://github.com/cs-util-com/GeoTales)
+- [cscore-playground](https://github.com/cs-util-com/cscore): Allows you to try out the cscore library in the browser via GitHub Codespaces
+
+## More
+
+- [Blog](https://gps.csutil.com/blog/): articles about the location-based WebXR project.
+- [GitHub](https://github.com/cs-util-com): every repository.

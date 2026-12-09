@@ -52,6 +52,32 @@ document.addEventListener('DOMContentLoaded', () => {
     const projectsError = document.getElementById('projects-error');
     const GITHUB_API_URL = 'https://api.github.com/users/cs-util-com/repos?per_page=100&sort=updated';
 
+    function openInNewTab(url) {
+        window.open(url, '_blank', 'noopener,noreferrer');
+    }
+
+    // A card opens its project on a click (outside its own links) and on
+    // Enter or Space: for the live cards and for the static ones the page
+    // ships with.
+    function wireProjectCard(card, projectUrl) {
+        card.addEventListener('click', (event) => {
+            if (event.target.closest('a')) {
+                return;
+            }
+            openInNewTab(projectUrl);
+        });
+
+        card.addEventListener('keydown', (event) => {
+            if (event.target !== card) {
+                return;
+            }
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                openInNewTab(projectUrl);
+            }
+        });
+    }
+
     async function fetchProjects() {
         try {
             const response = await fetch(GITHUB_API_URL);
@@ -62,6 +88,16 @@ document.addEventListener('DOMContentLoaded', () => {
             displayProjects(repos);
         } catch (error) {
             console.error('Failed to fetch projects:', error);
+            // The page ships a static copy of the list (scripts/render-static.mjs):
+            // keep it when the live fetch fails.
+            const staticCards = projectsGrid ? projectsGrid.querySelectorAll('.project-card') : [];
+            if (staticCards.length > 0) {
+                staticCards.forEach((card) => {
+                    if (card.dataset.projectUrl) wireProjectCard(card, card.dataset.projectUrl);
+                });
+                observeProjectCards();
+                return;
+            }
             if (projectsError) projectsError.classList.remove('hidden');
             if (projectsGrid) projectsGrid.classList.add('hidden');
         }
@@ -115,27 +151,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 card.tabIndex = 0;
                 card.setAttribute('role', 'link');
                 card.setAttribute('aria-label', `Open ${repo.name} project in a new tab`);
-
-                const openProject = () => {
-                    window.open(projectUrl, '_blank', 'noopener,noreferrer');
-                };
-
-                card.addEventListener('click', (event) => {
-                    if (event.target.closest('a')) {
-                        return;
-                    }
-                    openProject();
-                });
-
-                card.addEventListener('keydown', (event) => {
-                    if (event.target !== card) {
-                        return;
-                    }
-                    if (event.key === 'Enter' || event.key === ' ') {
-                        event.preventDefault();
-                        openProject();
-                    }
-                });
+                wireProjectCard(card, projectUrl);
             }
             projectsGrid.appendChild(card);
         });
@@ -173,78 +189,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Blog Posts Section Logic
-    const blogPostsList = document.getElementById('blog-posts-list');
-    const blogError = document.getElementById('blog-error');
-    const MANIFEST_URL = './repo-manifest.json'; // Assuming it's at the root
-
-    async function fetchBlogPosts() {
-        try {
-            const response = await fetch(MANIFEST_URL);
-            if (!response.ok) {
-                throw new Error(`HTTP error! status: ${response.status}`);
-            }
-            const manifest = await response.json();
-            const blogFiles = manifest.filter(item => item.type === 'file' && /^posts\/\d{4}-\d{2}-\d{2}-.*\.html$/.test(item.path)); 
-            
-            // Sort by date (newest first) from filename
-            blogFiles.sort((a, b) => {
-                const dateA = a.path.match(/^posts\/(\d{4}-\d{2}-\d{2})/)[1];
-                const dateB = b.path.match(/^posts\/(\d{4}-\d{2}-\d{2})/)[1];
-                return new Date(dateB) - new Date(dateA);
-            });
-
-            displayBlogPosts(blogFiles);
-        } catch (error) {
-            console.error('Failed to fetch or parse blog posts:', error);
-            if (blogError) blogError.classList.remove('hidden');
-            if (blogPostsList) blogPostsList.classList.add('hidden');
-        }
-    }
-
-    function displayBlogPosts(posts) {
-        if (!blogPostsList) return;
-        blogPostsList.innerHTML = ''; // Clear existing
-
-        if (posts.length === 0) {
-            if (blogError) {
-                 blogError.innerHTML = 'No blog posts found. Check back later or <a href="https://github.com/cs-util-com/LandingPage/tree/main/posts" target="_blank" rel="noopener noreferrer">browse on GitHub</a>.';
-                 blogError.classList.remove('hidden');
-            }
-            return;
-        }
-
-        posts.forEach(post => {
-            const postCard = document.createElement('div');
-            postCard.classList.add('blog-post-card', 'glass3d');
-
-            const link = document.createElement('a');
-            // Use download_url if available, otherwise fallback to html_url or path:
-            link.href = post.download_url || post.html_url || post.path; 
-            // For local testing, you might want to link directly to the path if served locally
-            // link.href = post.path; 
-            // If using GitHub Pages, download_url might be more appropriate or a constructed URL
-            // For now, let's assume the path is relative to the site root for posts.
-            link.href = `./${post.path}`; 
-
-
-            const titleText = post.name.replace(/\d{4}-\d{2}-\d{2}-/, '').replace(/\.html$/, '').replace(/-/g, ' ');
-            const title = document.createElement('h3');
-            title.textContent = titleText.charAt(0).toUpperCase() + titleText.slice(1); // Capitalize first letter
-
-            const dateText = post.path.match(/^posts\/(\d{4}-\d{2}-\d{2})/)[1];
-            const dateDisplay = document.createElement('p');
-            dateDisplay.classList.add('date');
-            dateDisplay.textContent = new Date(dateText).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
-
-            link.appendChild(title);
-            link.appendChild(dateDisplay);
-            postCard.appendChild(link);
-            blogPostsList.appendChild(postCard);
-        });
-    }
-
     // Initial data fetching
     fetchProjects();
-    fetchBlogPosts(); 
 });

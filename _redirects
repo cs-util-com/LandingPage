@@ -1,0 +1,9 @@
+# Addresses of the earlier site on this domain: each goes to the nearest
+# page that exists, permanently, so search engines move their entries over.
+# Any other unknown address gets 404.html with status 404.
+/home                 /                                          301
+/home/*               /                                          301
+/updates              /                                          301
+/projects/cscore      https://github.com/cs-util-com/cscore      301
+/sitemap_index.xml    /sitemap.xml                               301
+/sitemap-index.xml    /sitemap.xml                               301
