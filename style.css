@@ -305,11 +305,16 @@ section {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  opacity: 0;
-  transform: translateY(50px) rotateX(15deg);
   transition: opacity var(--duration) var(--easing), transform var(--duration) var(--easing), box-shadow var(--hover-duration) var(--easing);
   position: relative;
   overflow: hidden;
+}
+
+/* The fade-in start state, only when script runs (index.html sets .js):
+   without script the static cards stay visible. */
+.js .project-card {
+  opacity: 0;
+  transform: translateY(50px) rotateX(15deg);
 }
 
 .project-card::before {
